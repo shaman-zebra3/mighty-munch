@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mighty Munch — Ad Library Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --ink: #011624;
+    --ink-2: #002E4C;
+    --paper: #FFFFFF;
+    --bone: #F6F4EF;
+    --text: #000000;
+    --text-2: #232323;
+    --text-3: #6B6B6B;
+    --text-inv: #FFFFFF;
+    --text-inv-2: rgba(255,255,255,0.72);
+    --text-inv-3: rgba(255,255,255,0.50);
+    --blue: #258AE9;
+    --cyan: #3FC3F6;
+    --blue-deep: #004899;
+    --purple: #D186D7;
+    --purple-soft: #F2E6F7;
+    --purple-stroke: #CF80D6;
+    --line: #EBEBEB;
+    --line-2: #D4D4D4;
+    --line-inv: rgba(255,255,255,0.16);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,.05);
+    --shadow-md: 0 4px 12px rgba(0,0,0,.10);
+    --shadow-lg: 0 12px 32px rgba(0,0,0,.25);
+    --r-1: 3px;
+    --r-2: 6px;
+    --r-3: 8px;
+    --r-4: 12px;
+    --r-pill: 999px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { font-family: 'Inter', sans-serif; color: var(--text); background: var(--paper); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  section { padding: 80px 48px; }
+  .ink { background: var(--ink); color: var(--text-inv); }
+  .ink-2 { background: var(--ink-2); color: var(--text-inv); }
+  .paper { background: var(--paper); color: var(--text); }
+  .bone { background: var(--bone); color: var(--text); }
+
+  .eyebrow { font-weight: 700; font-size: 12px; letter-spacing: 0.11em; text-transform: uppercase; color: var(--blue); margin-bottom: 16px; }
+  .ink .eyebrow, .ink-2 .eyebrow { color: var(--cyan); }
+
+  h1 { font-weight: 800; font-size: 88px; line-height: 0.95; letter-spacing: -0.05em; margin-bottom: 24px; }
+  h2 { font-weight: 800; font-size: 56px; line-height: 1; letter-spacing: -0.05em; margin-bottom: 20px; }
+  h3 { font-weight: 800; font-size: 28px; line-height: 1.1; letter-spacing: -0.04em; margin-bottom: 12px; }
+  h4 { font-weight: 800; font-size: 18px; line-height: 1.2; letter-spacing: -0.02em; margin-bottom: 8px; }
+  p { font-weight: 400; font-size: 17px; line-height: 1.55; color: var(--text-2); margin-bottom: 16px; }
+  .ink p, .ink-2 p { color: var(--text-inv-2); }
+  p.lede { font-size: 19px; max-width: 740px; }
+
+  .pill {
+    background: var(--purple-soft);
+    border: 1px solid var(--purple-stroke);
+    border-radius: var(--r-1);
+    padding: 1px 8px;
+    color: var(--text);
+  }
+  .ink .pill, .ink-2 .pill { color: var(--text); }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 32px;
+    margin-top: 56px;
+  }
+  .stat-num { font: 800 64px/1 'Inter'; color: var(--purple); letter-spacing: -0.05em; }
+  .stat-label { font: 700 16px/1.2 'Inter'; color: var(--text-inv); margin-top: 8px; }
+  .stat-chaser { font: 400 14px/1.4 'Inter'; color: var(--text-inv-2); margin-top: 6px; }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+  .row-2-stack { gap: 32px; }
+
+  .chart-wrap { background: var(--bone); border-radius: var(--r-4); padding: 32px; }
+  .ink .chart-wrap, .ink-2 .chart-wrap { background: rgba(255,255,255,0.04); border: 1px solid var(--line-inv); }
+
+  .strat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 40px; }
+  .strat-card { padding: 32px; border-radius: var(--r-4); border: 1px solid var(--line); background: var(--paper); }
+  .ink .strat-card, .ink-2 .strat-card { background: var(--ink-2); border-color: var(--line-inv); }
+  .strat-card .num { font: 800 56px/1 'Inter'; letter-spacing: -0.05em; color: var(--purple); margin-bottom: 12px; }
+
+  .persona-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; margin-top: 40px; }
+  .persona-card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-4); padding: 32px; }
+  .icon-tile {
+    width: 52px; height: 52px;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: inset 1px 1px 4px rgba(0,0,0,.25);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 20px;
+  }
+  .icon-tile i { color: var(--cyan); width: 24px; height: 24px; }
+  .persona-card .meta { font: 400 14px/1.5 'Inter'; color: var(--text-3); margin-top: 12px; }
+  .persona-card .meta strong { color: var(--text-2); font-weight: 700; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 32px; font-size: 15px; }
+  th, td { text-align: left; padding: 16px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 700 12px/1 'Inter'; letter-spacing: 0.11em; text-transform: uppercase; color: var(--text-3); }
+  td.rank { font: 800 24px/1 'Inter'; color: var(--purple); width: 60px; letter-spacing: -0.02em; }
+  td.fmt { color: var(--text-3); font-size: 13px; width: 90px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; }
+
+  .velocity-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; margin-top: 48px; }
+  .takeaway-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; margin-top: 40px; }
+  .takeaway-card { background: var(--ink-2); border-radius: var(--r-4); padding: 32px; border: 1px solid var(--line-inv); }
+  .takeaway-card .num { color: var(--purple); font: 800 32px/1 'Inter'; letter-spacing: -0.04em; margin-bottom: 12px; }
+  .takeaway-card h4 { color: var(--text-inv); }
+  .takeaway-card p { color: var(--text-inv-2); margin-bottom: 0; }
+
+  .divider { height: 1px; background: var(--line); margin: 0; }
+  .ink + .ink, .ink + .ink-2 { border-top: 1px solid var(--line-inv); }
+
+  .footer { font-size: 13px; color: var(--text-inv-3); padding: 32px 48px; }
+  a { color: var(--blue); text-decoration: none; }
+
+  @media (max-width: 800px) {
+    h1 { font-size: 56px; }
+    h2 { font-size: 36px; }
+    section { padding: 56px 24px; }
+    .stat-grid, .velocity-grid { grid-template-columns: repeat(2, 1fr); }
+    .row-2, .strat-grid, .persona-grid, .takeaway-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<section class="ink">
+  <div class="wrap">
+    <div class="eyebrow">Ad Library Audit · 8 May 2026</div>
+    <h1>Mighty Munch.</h1>
+    <p class="lede">A look inside Australia's most prolific dog-supplement ad operation. We pulled <span class="pill">272 active ads</span> from the Meta Ad Library and broke down every angle, hook, and "two dog dads from Melbourne" they're running this quarter. Here's what we found.</p>
+
+    <div class="stat-grid">
+      <div>
+        <div class="stat-num">272</div>
+        <div class="stat-label">Active Ads</div>
+        <div class="stat-chaser">So they're not sleeping.</div>
+      </div>
+      <div>
+        <div class="stat-num">64</div>
+        <div class="stat-label">Unique Creatives</div>
+        <div class="stat-chaser">The rest are clones across placements.</div>
+      </div>
+      <div>
+        <div class="stat-num">91%</div>
+        <div class="stat-label">Video</div>
+        <div class="stat-chaser">Static is basically a vestigial tail.</div>
+      </div>
+      <div>
+        <div class="stat-num">56</div>
+        <div class="stat-label">Launched in 30 days</div>
+        <div class="stat-chaser">~9 a week. They are testing.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FORMAT BREAKDOWN -->
+<section class="paper">
+  <div class="wrap">
+    <div class="eyebrow">Format breakdown</div>
+    <h2>Mighty Munch picked a side. It's <span class="pill">video</span>.</h2>
+    <p class="lede">Out of 272 currently-active ads, only 23 are static. Everything else is video — mostly short-form, founder-to-camera or UGC-style. There are no carousels, no instant experiences, no off-platform clutter.</p>
+
+    <div class="row-2" style="margin-top: 48px;">
+      <div class="chart-wrap">
+        <canvas id="formatDonut" height="280"></canvas>
+      </div>
+      <div>
+        <h3>Format mix</h3>
+        <p>The split is 91.5% video to 8.5% static. Run lengths sit between 28 seconds and roughly 1:51 — which means everything is built for sound-off, captioned, scroll-stopper feeds, not long YouTube-style explainers.</p>
+        <p>If you're benchmarking against this brand, don't bother shipping image ads as your primary format. They've already learned which one wins.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PARTNERSHIP SPLIT -->
+<section class="bone">
+  <div class="wrap">
+    <div class="eyebrow">Partnership vs brand</div>
+    <h2>Zero <span class="pill">creator partnerships</span>. All in-house.</h2>
+    <p class="lede">Not a single ad in the library is tagged as a Meta Branded Content / partnership ad. Every creative runs from the Mighty Munch page itself.</p>
+    <div class="row-2" style="margin-top: 48px;">
+      <div class="chart-wrap">
+        <canvas id="partnerDonut" height="280"></canvas>
+      </div>
+      <div>
+        <h3>What this means</h3>
+        <p>Either Mighty Munch films UGC-style content with paid talent and runs it under the brand handle, or they're using customer-submitted footage stitched into brand creative. Both are fine — but the lack of true partnership ads means there's no creator audience halo and no diversification across personal pages.</p>
+        <p>It also keeps every dollar attributable to the brand pixel, which is probably the point.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MESSAGING STRATEGIES -->
+<section class="ink">
+  <div class="wrap">
+    <div class="eyebrow">Core messaging strategies</div>
+    <h2>Five hooks. <span class="pill">Endlessly recombined</span>.</h2>
+    <p class="lede">Mighty Munch is running a tight set of messaging pillars across three product lines (joint, gut probiotic, dental). The same hooks keep getting re-cut into new lengths and edits.</p>
+
+    <div class="strat-grid">
+      <div class="strat-card">
+        <div class="num">01</div>
+        <h4>"Inside-out" gut bait-and-switch</h4>
+        <p>Used in 148 ads. Opens by listing all the things the owner has already tried — sprays, creams, switching foods, the vet — and reframes the real cause as the gut. Sells the Probiotic Meal Topper as the missing fix. Targets paw lickers, stinky ears, skin flare-ups.</p>
+      </div>
+      <div class="strat-card">
+        <div class="num">02</div>
+        <h4>Joint pain regret-trigger</h4>
+        <p>Used in 68 ads. Hook: "miss play time with your dog?" Frames inactivity as a sign of joint pain (cites 80% stat) and positions Mighty Munch's Glucosamine + Chondroitin + MSM blend as a 3-ingredient fix. The original control ad. Still alive after 555 days.</p>
+      </div>
+      <div class="strat-card">
+        <div class="num">03</div>
+        <h4>Dental sticks, science-y</h4>
+        <p>Used in ~60 ads. Two angles run side-by-side: a soft "fresher breath, cleaner teeth" promise, and a harder "bad breath is bacteria, here's the routine" pitch. The product (a chew stick) is positioned as a one-step daily routine — not a two-step brushing ritual.</p>
+      </div>
+      <div class="strat-card">
+        <div class="num">04</div>
+        <h4>Founder origin story</h4>
+        <p>Used in 12 ads. The "two dog dads from Melbourne's southeast" creative. Anti-influencer positioning ("not influencers, not celebrities"), no-BS tone, plus the line "good enough isn't good enough." High emotional pull, low product detail — a brand-build slot, not a direct response one.</p>
+      </div>
+      <div class="strat-card">
+        <div class="num">05</div>
+        <h4>Vet POV / authority transfer</h4>
+        <p>Used in 10 ads. Cuts of a vet character explaining what owners miss ("most owners check the front teeth — the back teeth I look at first"). Authority frame without ever naming a credentialed expert. Cheap to produce, premium to perceive.</p>
+      </div>
+      <div class="strat-card">
+        <div class="num">06</div>
+        <h4>The risk-reversal stack</h4>
+        <p>Stacked under 95% of all ads: "Over 200,000 dogs helped · Free shipping · 90-day money-back guarantee · Made in Australia." It's not a hook on its own — it's the closer that lives at the bottom of nearly every ad to make first-time buyers feel safe.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PERSONAS -->
+<section class="bone">
+  <div class="wrap">
+    <div class="eyebrow">Target personas</div>
+    <h2>They're talking to <span class="pill">four people</span>, mostly.</h2>
+    <p class="lede">Inferred purely from copy tone, hooks, and stacked offers. Mighty Munch isn't shy about who they want to convert.</p>
+
+    <div class="persona-grid">
+      <div class="persona-card">
+        <div class="icon-tile"><i data-lucide="paw-print"></i></div>
+        <div class="eyebrow" style="color: var(--blue-deep);">Persona 01</div>
+        <h3>The tired allergy parent</h3>
+        <p>Has a dog that licks paws raw, has stinky ears, scratches, or has skin flare-ups. Has already paid for vet visits, prescription food, sprays, creams. Frustrated. Reads ads at 11pm in bed.</p>
+        <div class="meta"><strong>Age:</strong> 30–55 · <strong>Pain:</strong> wasted money on things that didn't work · <strong>Tone:</strong> empathetic, validating, "you're not alone"</div>
+      </div>
+
+      <div class="persona-card">
+        <div class="icon-tile"><i data-lucide="heart"></i></div>
+        <div class="eyebrow" style="color: var(--blue-deep);">Persona 02</div>
+        <h3>The senior dog mourner</h3>
+        <p>Older dog they've had for years is slowing down. Less interested in walks. Struggles to get up. The ad copy hits the emotional cue — "miss play time?" — before naming a product. Buys to give the dog more good years.</p>
+        <div class="meta"><strong>Age:</strong> 45–70 · <strong>Pain:</strong> watching their dog age · <strong>Tone:</strong> nostalgic, slightly mournful, hopeful</div>
+      </div>
+
+      <div class="persona-card">
+        <div class="icon-tile"><i data-lucide="smile"></i></div>
+        <div class="eyebrow" style="color: var(--blue-deep);">Persona 03</div>
+        <h3>The dental-conscious budget owner</h3>
+        <p>Knows the vet wants $400 for a dental clean. Doesn't want to pay it. A "one stick a day" routine that promises bacterial control feels like a sensible middle path. Sees the ad as a hack, not a luxury.</p>
+        <div class="meta"><strong>Age:</strong> 25–55 · <strong>Pain:</strong> vet bills + bad breath embarrassment · <strong>Tone:</strong> matter-of-fact, science-flavoured, no sales pressure</div>
+      </div>
+
+      <div class="persona-card">
+        <div class="icon-tile"><i data-lucide="map-pin"></i></div>
+        <div class="eyebrow" style="color: var(--blue-deep);">Persona 04</div>
+        <h3>The Aussie identity buyer</h3>
+        <p>Cares that it's Made in Australia. Suspicious of imported pet supplements. Wants a small-brand origin story they can root for. The "two dog dads from Melbourne" creative is built specifically for this person.</p>
+        <div class="meta"><strong>Age:</strong> 28–60 · <strong>Pain:</strong> doesn't trust faceless big-pet brands · <strong>Tone:</strong> founder-led, anti-corporate, "no fillers, no BS"</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TOP 10 ADS -->
+<section class="paper">
+  <div class="wrap">
+    <div class="eyebrow">Top 10 ads by impressions</div>
+    <h2>The ads doing the <span class="pill">heavy lifting</span>.</h2>
+    <p class="lede">Sorted by Meta's total-impressions ranking. These are the creatives the spend is flowing through right now.</p>
+
+    <table>
+      <thead>
+        <tr><th>#</th><th>What it's saying</th><th>Format</th><th>Hook</th><th>Why it works</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="rank">1</td>
+          <td>Joint mobility — 80% of dogs get joint pain, here's a 3-ingredient fix.</td>
+          <td class="fmt">Video 0:33</td>
+          <td>"Miss play time with your dog?"</td>
+          <td>Old reliable. Running 555 days. Emotional regret hook + clean ingredient promise + Aussie made.</td>
+        </tr>
+        <tr>
+          <td class="rank">2</td>
+          <td>Probiotic — frustration list ("you've tried switching food, cutting treats, the vet…") into a one-scoop fix.</td>
+          <td class="fmt">Video 0:28</td>
+          <td>"Something still feels off with your dog."</td>
+          <td>Validates wasted spend, then offers a cheaper, simpler answer. The benefit stack closes hard.</td>
+        </tr>
+        <tr>
+          <td class="rank">3</td>
+          <td>Probiotic — "real problem starts in the gut." Long-form story version of the paw-licking pitch.</td>
+          <td class="fmt">Video 1:40</td>
+          <td>"Tried sprays, creams, even special food..."</td>
+          <td>Long enough to walk through the science. Shorter cuts run in parallel — a classic VSL-to-snippet ladder.</td>
+        </tr>
+        <tr>
+          <td class="rank">4</td>
+          <td>Founder story — "two dog dads from Melbourne's southeast" who saw a problem and fixed it.</td>
+          <td class="fmt">Video 1:20</td>
+          <td>"They're not influencers. Not celebrities."</td>
+          <td>Anti-influencer brand build. No product detail. Used for warming cold audiences before the DR pitch lands.</td>
+        </tr>
+        <tr>
+          <td class="rank">5</td>
+          <td>Probiotic — paw-licking pitch in a 54-second version.</td>
+          <td class="fmt">Video 0:54</td>
+          <td>"Tried sprays, creams, even special food..."</td>
+          <td>Same hook as #3 in a tighter cut. Multiple lengths of the same script = systematic length testing.</td>
+        </tr>
+        <tr>
+          <td class="rank">6</td>
+          <td>Joint mobility — pattern-interrupt hook calling itself a "scam" then flipping it.</td>
+          <td class="fmt">Video 0:52</td>
+          <td>"When we say 'scam,' we mean the complete opposite."</td>
+          <td>Confrontational opener stops the scroll. Same product as #1 but a totally different opener — clear A/B intent.</td>
+        </tr>
+        <tr>
+          <td class="rank">7</td>
+          <td>Probiotic — frustration list, longest version.</td>
+          <td class="fmt">Video 1:51</td>
+          <td>"Something still feels off with your dog."</td>
+          <td>Three lengths of the same script in the top 10 (28s, 1:40, 1:51). Length is the variable they're testing hardest.</td>
+        </tr>
+        <tr>
+          <td class="rank">8</td>
+          <td>Probiotic — same frustration list, but as a static image.</td>
+          <td class="fmt">Image</td>
+          <td>"Something still feels off with your dog."</td>
+          <td>The lone static cracking the top 10. Used for placements where video is throttled or for retargeting.</td>
+        </tr>
+        <tr>
+          <td class="rank">9</td>
+          <td>Joint — softer "vet-formulated" angle for owners noticing slow downs.</td>
+          <td class="fmt">Image</td>
+          <td>"If your dog's been slowing down…"</td>
+          <td>Same product as #1, gentler tone. Probably aimed at older female owners less likely to convert on the harder hook.</td>
+        </tr>
+        <tr>
+          <td class="rank">10</td>
+          <td>Probiotic — paw-licking pitch in a 1:39 version.</td>
+          <td class="fmt">Video 1:39</td>
+          <td>"Tried sprays, creams, even special food..."</td>
+          <td>Fourth length variant of the same probiotic VSL. The script is doing the work — the cuts are just throughput.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- LONGEST RUNNING -->
+<section class="bone">
+  <div class="wrap">
+    <div class="eyebrow">Longest running ads</div>
+    <h2>The control ads have been alive for <span class="pill">555 days</span>.</h2>
+    <p class="lede">A cluster of joint-mobility creatives all launched on 30 October 2024 are still actively running — eighteen months later. These are the brand's "controls": the hooks every new test has to beat to earn budget.</p>
+
+    <table>
+      <thead>
+        <tr><th>Started</th><th>Days live</th><th>Format</th><th>Theme / hook</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>30 Oct 2024</td><td>555</td><td class="fmt">Video</td><td>"Your dog's inactivity could be a sign…" — original joint pain control</td></tr>
+        <tr><td>30 Oct 2024</td><td>555</td><td class="fmt">Video</td><td>"When we say scam, we mean the opposite" — pattern-interrupt joint hook</td></tr>
+        <tr><td>30 Oct 2024</td><td>555</td><td class="fmt">Video</td><td>"80% of dogs will experience joint pain" — straight-stat joint variant</td></tr>
+        <tr><td>30 Oct 2024</td><td>555</td><td class="fmt">Video</td><td>Multiple cut-down clones of the joint control (10+ ad IDs, same core script)</td></tr>
+        <tr><td>2 Apr 2025</td><td>401</td><td class="fmt">Video</td><td>"Two dog dads from Melbourne's southeast" — founder story control</td></tr>
+        <tr><td>6 May 2025</td><td>367</td><td class="fmt">Image</td><td>"If your dog's been slowing down…" — softer joint pitch</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top: 32px;">The pattern: <span class="pill">joint mobility</span> is the original DR engine, the founder story is the brand-build evergreen, and everything else is a newer test layered on top.</p>
+  </div>
+</section>
+
+<!-- CREATIVE VELOCITY -->
+<section class="ink">
+  <div class="wrap">
+    <div class="eyebrow">Creative velocity</div>
+    <h2>This is an account that <span class="pill">never stops shipping</span>.</h2>
+
+    <div class="velocity-grid">
+      <div>
+        <div class="stat-num">189</div>
+        <div class="stat-label">Ads launched Feb–Apr 2026</div>
+        <div class="stat-chaser">63 a month average. Aggressive.</div>
+      </div>
+      <div>
+        <div class="stat-num">~9</div>
+        <div class="stat-label">New ads per week</div>
+        <div class="stat-chaser">In recent weeks, holding steady.</div>
+      </div>
+      <div>
+        <div class="stat-num">5 May</div>
+        <div class="stat-label">Most recent launch</div>
+        <div class="stat-chaser">Three days ago. Still warm.</div>
+      </div>
+      <div>
+        <div class="stat-num">10</div>
+        <div class="stat-label">Months of heavy testing</div>
+        <div class="stat-chaser">Started ramping mid-2025. Hasn't slowed.</div>
+      </div>
+    </div>
+
+    <div class="row-2" style="margin-top: 64px;">
+      <div class="chart-wrap">
+        <canvas id="velocityChart" height="280"></canvas>
+      </div>
+      <div>
+        <h3>The shape of the ramp</h3>
+        <p>Mighty Munch had a steady-state phase from Oct 2024 to mid-2025 with 10–30 new creatives a month. February 2026 is when the throttle opened — 83 new ads that month, 55 in March, 51 in April. They're either scaling spend, expanding into new product lines, or both.</p>
+        <p>For a category as commodity-feeling as dog supplements, this kind of creative output is how you stay ahead of fatigue. Most competitors test a fraction of this.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TAKEAWAYS -->
+<section class="ink-2">
+  <div class="wrap">
+    <div class="eyebrow">Strategic takeaways</div>
+    <h2>What we'd <span class="pill">steal</span> and what we'd skip.</h2>
+
+    <div class="takeaway-grid">
+      <div class="takeaway-card">
+        <div class="num">01</div>
+        <h4>The "frustration list" hook is gold.</h4>
+        <p>"You've tried sprays, creams, switching food, the vet…" works because it validates wasted money before pitching anything. Steal the structure for any category where the buyer has already failed once.</p>
+      </div>
+      <div class="takeaway-card">
+        <div class="num">02</div>
+        <h4>One script, four lengths.</h4>
+        <p>The probiotic pitch lives at 0:28, 0:54, 1:39, and 1:51. They're testing length, not message. That's a more disciplined creative loop than most brands run.</p>
+      </div>
+      <div class="takeaway-card">
+        <div class="num">03</div>
+        <h4>Risk reversal is permanent furniture.</h4>
+        <p>200k dogs helped · free shipping · 90-day MBG · Aussie made — sits under 95% of ads. Treat your closer as a fixed asset, not something to A/B.</p>
+      </div>
+      <div class="takeaway-card">
+        <div class="num">04</div>
+        <h4>Founder story = brand build, not DR.</h4>
+        <p>The "two dog dads" creative carries no product detail and no offer. It exists to warm cold audiences. Don't expect it to convert — expect it to make the next ad land harder.</p>
+      </div>
+      <div class="takeaway-card">
+        <div class="num">05</div>
+        <h4>Zero creator partnerships is a real gap.</h4>
+        <p>No Branded Content tags means no creator audience halo, no EDV from partner pages, and no voice diversity. If you're a competitor, this is the lane to take.</p>
+      </div>
+      <div class="takeaway-card">
+        <div class="num">06</div>
+        <h4>Static image ads are nearly dead here.</h4>
+        <p>23 of 272 ads are images. Don't lead with statics in this category — the platform clearly rewards short video for them. Save image creative for retargeting and feed-locked placements.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="ink footer">
+  <div class="wrap">
+    <p style="color: var(--text-inv-3); margin-bottom: 0;">Source: Meta Ad Library · Mighty Munch (Australia) · 272 active ads scraped 8 May 2026 · Sorted by total impressions descending. Partnership detection based on Meta's Branded Content tag.</p>
+  </div>
+</div>
+
+<script>
+  // Init lucide icons
+  lucide.createIcons();
+
+  // Format donut
+  new Chart(document.getElementById('formatDonut'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Video', 'Image'],
+      datasets: [{
+        data: [249, 23],
+        backgroundColor: ['#258AE9', '#D186D7'],
+        borderColor: '#F6F4EF',
+        borderWidth: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '65%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { font: { family: 'Inter', weight: '700', size: 13 }, color: '#232323', padding: 16 }
+        }
+      }
+    }
+  });
+
+  // Partnership donut
+  new Chart(document.getElementById('partnerDonut'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Brand-account ads', 'Creator partnerships'],
+      datasets: [{
+        data: [272, 0],
+        backgroundColor: ['#002E4C', '#D186D7'],
+        borderColor: '#F6F4EF',
+        borderWidth: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      cutout: '65%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { font: { family: 'Inter', weight: '700', size: 13 }, color: '#232323', padding: 16 }
+        }
+      }
+    }
+  });
+
+  // Velocity chart - month-by-month launches
+  new Chart(document.getElementById('velocityChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Oct 24', 'Dec 24', 'Mar 25', 'Apr 25', 'May 25', 'Jul 25', 'Feb 26', 'Mar 26', 'Apr 26', 'May 26'],
+      datasets: [{
+        label: 'Ads launched',
+        data: [29, 4, 11, 11, 2, 21, 83, 55, 51, 5],
+        backgroundColor: '#3FC3F6',
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        x: {
+          ticks: { color: 'rgba(255,255,255,0.72)', font: { family: 'Inter', weight: '700', size: 11 } },
+          grid: { display: false }
+        },
+        y: {
+          ticks: { color: 'rgba(255,255,255,0.72)', font: { family: 'Inter', size: 11 } },
+          grid: { color: 'rgba(255,255,255,0.08)' },
+          beginAtZero: true
+        }
+      }
+    }
+  });
+</script>
+</body>
+</html>
